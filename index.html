@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng Thủ Tế Bào - Ôn Tập Công Nghệ Gene (20 Câu)</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font chữ Orbitron cho phong cách Sci-Fi -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Thiết lập font */
+        :root {
+            font-family: 'Roboto', sans-serif;
+        }
+        h1, h2, #score, #health, .sci-fi-text {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Nền động sinh học */
+        body {
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(236, 72, 153, 0.15) 0%, transparent 40%);
+            background-attachment: fixed;
+            /* Đảm bảo không bị tràn ngang trên di động */
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng Thủy tinh (Glassmorphism) */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85); /* Tăng độ đậm để dễ đọc trên di động */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Hiệu ứng Cell Core 3D */
+        #cell-core {
+            background: radial-gradient(circle at 30% 30%, #5eead4, #0f766e);
+            box-shadow: 0 0 60px rgba(45, 212, 191, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 20;
+            position: relative;
+        }
+        #cell-core::after {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border-radius: 50%;
+            border: 2px dashed rgba(94, 234, 212, 0.5);
+            animation: spin 10s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Hiệu ứng Invader (Virus/Vi khuẩn) */
+        .invader {
+            transition: all 0.5s ease-out;
+            animation: float 3s infinite ease-in-out;
+            position: absolute;
+            font-size: 1.5rem; /* Giảm kích thước Invader trên di động */
+            z-index: 10;
+            filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.7));
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.1); }
+        }
+
+        /* Nút tùy chọn Sci-Fi - Đảm bảo kích thước chạm lớn */
+        .option-button {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            min-height: 56px; /* Chiều cao tối thiểu cho nút bấm di động */
+        }
+        .option-button:hover {
+            border-color: #2dd4bf;
+            box-shadow: 0 0 15px rgba(45, 212, 191, 0.2);
+            transform: translateY(-2px);
+        }
+        .option-button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            transition: 0.5s;
+        }
+        .option-button:hover::before {
+            left: 100%;
+        }
+
+        /* Các hiệu ứng Animation */
+        @keyframes shake { /* Giữ nguyên */
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake-effect { animation: shake 0.5s; }
+
+        .particle { /* Giữ nguyên */
+            position: fixed;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            box-shadow: 0 0 10px currentColor;
+            animation: explode 0.8s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        .floating-text { /* Giữ nguyên */
+            position: fixed;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 1.5rem; /* Giảm kích thước text nổi trên di động */
+            pointer-events: none;
+            z-index: 9999;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 10px currentColor;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+        }
+
+        .correct-answer-flash { animation: flash-green 0.4s; }
+        .wrong-answer-flash { animation: flash-red 0.4s; }
+
+        .grid-bg { /* Giữ nguyên */
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex items-center justify-center p-2 md:p-4 overflow-x-hidden selection:bg-teal-500 selection:text-white">
+    <div class="grid-bg"></div>
+
+    <!-- Khung trò chơi chính -->
+    <div id="game-container" class="glass-panel w-full max-w-xl lg:max-w-5xl p-1 rounded-2xl relative transition-transform duration-100">
+        <!-- Viền neon trang trí -->
+        <div class="absolute inset-0 rounded-2xl border border-teal-500/30 pointer-events-none"></div>
+        
+        <div class="bg-slate-900/80 rounded-xl p-4 md:p-8 h-full">
+            <!-- Header -->
+            <div class="flex justify-between items-start mb-4 md:mb-6">
+                <div>
+                    <h1 class="text-xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-400 mb-1 drop-shadow-lg">
+                        PHÒNG THỦ TẾ BÀO
+                    </h1>
+                    <p class="text-gray-400 text-xs md:text-base font-light tracking-wide">NHIỆM VỤ: BẢO VỆ GENE KHỎI SỰ XÂM NHẬP</p>
+                </div>
+                
+                <!-- Nút âm thanh -->
+                <button id="sound-toggle" onclick="toggleSound()" class="p-2 md:p-3 bg-slate-800 hover:bg-slate-700 rounded-full text-teal-400 transition border border-slate-600 hover:border-teal-400 shadow-lg group">
+                    <div class="group-hover:drop-shadow-[0_0_8px_rgba(45,212,191,0.8)] transition-all">
+                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-6 md:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 md:h-6 md:w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Thanh trạng thái HUD -->
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 mb-6 p-3 md:p-4 bg-slate-800/50 rounded-lg border border-slate-700/50 backdrop-blur-sm text-center">
+                <!-- Điểm số -->
+                <div class="col-span-1 flex flex-col justify-center items-center">
+                    <span class="text-xs text-teal-500 uppercase font-bold tracking-wider mb-1">Điểm Số</span>
+                    <span id="score" class="text-xl md:text-2xl text-white font-bold drop-shadow-[0_0_5px_rgba(20,184,166,0.5)]">0</span>
+                </div>
+                <!-- Tiến độ -->
+                <div class="col-span-1 flex flex-col justify-center items-center">
+                    <span class="text-xs text-blue-400 uppercase font-bold tracking-wider mb-1">Mục Tiêu</span>
+                    <span id="progress" class="text-xl md:text-2xl text-white font-bold">0/20</span>
+                </div>
+                <!-- Sức khỏe -->
+                <div class="col-span-2 flex flex-col justify-center">
+                    <div class="flex justify-between mb-1">
+                        <span class="text-xs text-red-400 uppercase font-bold tracking-wider">Toàn Vẹn Nhân</span>
+                        <span id="health" class="text-sm text-red-400 font-bold">100%</span>
+                    </div>
+                    <div id="health-bar" class="w-full h-3 md:h-4 rounded-full overflow-hidden bg-slate-900 border border-slate-700">
+                        <div id="health-fill" class="h-full bg-gradient-to-r from-red-600 via-yellow-500 to-green-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khu vực Chiến trường Tế bào -->
+            <div class="relative w-full h-56 md:h-72 mb-6 bg-slate-900 rounded-xl overflow-hidden border border-slate-700 shadow-inner group" id="battle-field">
+                <!-- Lưới nền chiến trường -->
+                <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#334155 1px, transparent 1px); background-size: 20px 20px;"></div>
+                
+                <!-- Nhân Tế Bào -->
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div id="cell-core" class="w-24 h-24 md:w-36 md:h-36 rounded-full flex items-center justify-center text-center text-slate-900 font-bold shadow-lg border-4 border-teal-300/50">
+                        <div class="relative z-10 font-sans text-xs md:text-base font-bold tracking-tight">NHÂN<br>TRUNG TÂM</div>
+                    </div>
+                </div>
+
+                <!-- Container Invaders -->
+                <div id="invaders-container" class="absolute w-full h-full pointer-events-none"></div>
+            </div>
+
+            <!-- Khu vực Điều khiển / Câu hỏi -->
+            <div id="quiz-area" class="glass-panel p-4 md:p-6 rounded-xl min-h-[220px] flex flex-col justify-center transition-all duration-300 border-t-4 border-t-teal-500/50">
+                <p id="question-text" class="text-base md:text-xl font-medium mb-4 md:mb-6 text-white text-center leading-relaxed tracking-wide drop-shadow-md">
+                    Hệ thống phòng thủ đang chờ kích hoạt...
+                </p>
+                
+                <!-- Timer đếm ngược Sci-Fi -->
+                <div id="next-question-timer" class="hidden flex justify-center items-center mb-4">
+                    <div class="bg-slate-800 px-4 py-1 rounded-full border border-teal-500/50 flex items-center space-x-2">
+                        <span class="w-2 h-2 bg-teal-400 rounded-full animate-ping"></span>
+                        <span class="text-teal-300 text-sm font-mono">NEXT WAVE IN: <span id="timer-count" class="font-bold text-lg text-white">3</span>s</span>
+                    </div>
+                </div>
+
+                <!-- Thay đổi grid trên di động thành 1 cột -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                    <!-- Buttons will be injected here -->
+                </div>
+
+                <button id="start-button" onclick="startGame()" class="w-full md:w-1/2 mx-auto mt-4 py-3 md:py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white font-bold rounded-lg transition-all duration-300 shadow-[0_0_20px_rgba(20,184,166,0.3)] hover:shadow-[0_0_30px_rgba(20,184,166,0.6)] transform hover:-translate-y-1 tracking-widest border border-teal-400/50 uppercase text-sm md:text-base">
+                    Kích Hoạt Hệ Thống
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Kết quả -->
+    <div id="result-modal" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center hidden z-50 p-4 transition-opacity duration-300">
+        <div class="glass-panel p-1 rounded-2xl max-w-sm md:max-w-lg w-full transform scale-100 transition-transform duration-300 border border-teal-500/50 shadow-[0_0_50px_rgba(20,184,166,0.2)]">
+            <div class="bg-slate-900/90 rounded-xl p-6 md:p-8 text-center">
+                <div id="result-icon" class="text-6xl md:text-7xl mb-4 md:mb-6 animate-bounce"></div>
+                <h2 id="result-title" class="text-3xl md:text-5xl font-bold mb-3 md:mb-4 tracking-tighter drop-shadow-lg"></h2>
+                <p id="result-message" class="text-base md:text-xl mb-6 md:mb-8 text-slate-300 leading-relaxed"></p>
+                
+                <div class="bg-slate-800/50 rounded-lg p-3 md:p-4 mb-6 md:mb-8 border border-slate-700">
+                    <div id="result-stats" class="text-xs md:text-sm font-mono text-teal-300"></div>
+                </div>
+
+                <button onclick="window.location.reload()" class="w-full py-3 md:py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white font-bold rounded-lg transition shadow-lg uppercase tracking-widest text-sm md:text-base">
+                    Tái Khởi Động
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- HỆ THỐNG ÂM THANH (WEB AUDIO API) ---
+        let audioContext = null;
+        let isMuted = false;
+        let beatInterval = null;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+
+        function toggleSound() {
+            isMuted = !isMuted;
+            const onIcon = document.getElementById('sound-on-icon');
+            const offIcon = document.getElementById('sound-off-icon');
+            
+            if (isMuted) {
+                onIcon.classList.add('hidden');
+                offIcon.classList.remove('hidden');
+                stopBackgroundMusic();
+            } else {
+                onIcon.classList.remove('hidden');
+                offIcon.classList.add('hidden');
+                initAudio();
+                startBackgroundMusic();
+            }
+        }
+
+        function playCorrectSound() {
+            if (isMuted || !audioContext) return;
+            const t = audioContext.currentTime;
+            
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, t);
+            osc.frequency.exponentialRampToValueAtTime(1200, t + 0.1);
+            
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+            
+            osc.start(t);
+            osc.stop(t + 0.4);
+
+            const osc2 = audioContext.createOscillator();
+            const gain2 = audioContext.createGain();
+            osc2.connect(gain2);
+            gain2.connect(audioContext.destination);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(1200, t + 0.1);
+            gain2.gain.setValueAtTime(0.05, t + 0.1);
+            gain2.gain.linearRampToValueAtTime(0, t + 0.3);
+            osc2.start(t + 0.1);
+            osc2.stop(t + 0.3);
+        }
+
+        function playWrongSound() {
+            if (isMuted || !audioContext) return;
+            const t = audioContext.currentTime;
+            
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.linearRampToValueAtTime(40, t + 0.3);
+            
+            const lfo = audioContext.createOscillator();
+            lfo.type = 'square';
+            lfo.frequency.value = 50;
+            const lfoGain = audioContext.createGain();
+            lfoGain.gain.value = 500;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+            lfo.start(t);
+            lfo.stop(t+0.3);
+
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+            
+            osc.start(t);
+            osc.stop(t + 0.3);
+        }
+
+        function startBackgroundMusic() {
+            if (isMuted || !audioContext || beatInterval) return;
+
+            beatInterval = setInterval(() => {
+                if (isMuted) return;
+                const t = audioContext.currentTime;
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioContext.destination);
+
+                osc.type = 'triangle';
+                osc.frequency.value = 50; 
+                filter.type = 'lowpass';
+                filter.frequency.value = 150;
+
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.15, t + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+
+                osc.start(t);
+                osc.stop(t + 0.4);
+            }, 1500);
+        }
+
+        function stopBackgroundMusic() {
+            if (beatInterval) {
+                clearInterval(beatInterval);
+                beatInterval = null;
+            }
+        }
+
+        function playWinSound() {
+            if (isMuted || !audioContext) return;
+            const now = audioContext.currentTime;
+            [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((freq, i) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const t = now + i * 0.1;
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+                osc.start(t);
+                osc.stop(t + 0.5);
+            });
+        }
+
+        function playLoseSound() {
+            if (isMuted || !audioContext) return;
+            const now = audioContext.currentTime;
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 1.5);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0, now + 1.5);
+            osc.start(now);
+            osc.stop(now + 1.5);
+        }
+
+        // Dữ liệu câu hỏi (Giữ nguyên)
+        const biologyQuestions = [
+            { question: "Công nghệ di truyền là quy trình kĩ thuật sử dụng công nghệ …. để thay đổi kiểu gene và kiểu hình của sinh vật, tạo ra các sản phẩm protein ứng dụng trong thực tiễn.", options: ["chuyển đổi gene", "DNA tái tổ hợp", "tái sinh tế bào", "thụ tinh nhân tạo"], answer: "DNA tái tổ hợp" },
+            { question: "Đâu không phải là điều quan ngại của công nghệ gene đem lại là:", options: ["chất lượng cây trồng và vật nuôi", "sức khỏe", "môi trường", "đạo đức sinh học"], answer: "chất lượng cây trồng và vật nuôi" },
+            { question: "Quy trình kĩ thuật tạo ra phân tử DNA từ hai nguồn khác nhau (thường từ hai loài) rồi chuyển vào tế bào nhận với mục đích tạo ra được nhiều sản phẩm protein của gene chuyển được gọi là", options: ["công nghệ DNA tái tổ hợp.", "lai hữu tính.", "nhân bản vô tính.", "công nghệ tế bào."], answer: "công nghệ DNA tái tổ hợp." },
+            { question: "Giống lúa “gạo vàng” được tạo ra do chuyển gene tổng hợp β-carotene là thành tựu của", options: ["nhân bản vô tính.", "công nghệ tế bào.", "công nghệ gene.", "phương pháp gây đột biến."], answer: "công nghệ gene." },
+            { question: "Trong kĩ thuật chuyển gene vào vi khuẩn E.coli, để nhận biết tế bào chứa DNA tái tổ hợp hay chưa, các nhà khoa học phải chọn thể truyền có", options: ["gene ngoài nhân.", "gene cần chuyển.", "gene đánh dấu.", "gene điều hòa."], answer: "gene đánh dấu." },
+            { question: "Tạo động vật và thực vật biến đổi gene đều dựa trên công nghệ nào?", options: ["Công nghệ tế bào.", "Công nghệ DNA tái tổ hợp.", "Công nghệ enzyme.", "Công nghệ giải trình tự gene."], answer: "Công nghệ DNA tái tổ hợp." },
+            { question: "Trong kĩ thuật chuyển gene có bước nào sau đây?", options: ["Tạo các dòng thuần chủng khác nhau.", "Xử lí mẫu vật bằng tác nhân đột biến.", "Lai các dòng thuần chủng khác nhau.", "Đưa DNA tái tổ hợp vào tế bào nhận."], answer: "Đưa DNA tái tổ hợp vào tế bào nhận." },
+            { question: "Chủng vi khuẩn E.coli có khả năng sản xuất insulin của người là thành tựu của", options: ["công nghệ gene.", "gây đột biến.", "lai hữu tính.", "nhân bản vô tính."], answer: "công nghệ gene." },
+            { question: "Đâu là thành tựu của công nghệ DNA tái tổ hợp trong ngành dược phẩm?", options: ["“Lúa vàng” có gene sản xuất β-carotene.", "Cá hồi có gene quy định hormone sinh trưởng.", "Giống ngô Bt có gene Bt kháng sâu.", "Cừu có gene quy định protein antithrombin của người."], answer: "Cừu có gene quy định protein antithrombin của người." },
+            { question: "Có bao nhiêu thành tựu là ứng dụng của công nghệ gene? (1) Gạo vàng, (2) Cây trồng lưỡng bội đồng hợp, (3) Cừu protein người, (4) Cà chua chín chậm, (5) Cây song nhị bội.", options: ["2.", "3.", "4.", "5."], answer: "3." },
+            { question: "Giống cây bông được chuyển gene kháng sâu hại từ vi khuẩn là thành tựu của phương pháp tạo giống nhờ", options: ["cấy truyền phôi.", "gây đột biến.", "nhân bản vô tính.", "công nghệ gene."], answer: "công nghệ gene." },
+            { question: "Để chuyển DNA tái tổ hợp vào tế bào thực vật cần sử dụng súng bắn gene... hoặc dùng virus vì", options: ["tế bào thực vật có thành tế bào.", "tế bào thực vật có tính toàn năng.", "tế bào thực vật có nhiều sắc tố quang hợp.", "tế bào thực vật có không bào rất lớn."], answer: "tế bào thực vật có thành tế bào." },
+            { question: "Trong kĩ thuật tạo DNA tái tổ hợp, enzyme được sử dụng để gắn gene cần chuyển với thể truyền là", options: ["restrictase.", "DNA polymerase.", "RNA polymerase.", "ligase."], answer: "ligase." },
+            { question: "Trong kĩ thuật chuyển gene, các nhà khoa học thường chọn thể truyền có gene đánh dấu để", options: ["tạo điều kiện cho enzyme ligase hoạt động.", "dễ dàng chuyển DNA tái tổ hợp.", "giúp enzyme restrictase nhận biết vị trí.", "nhận biết các tế bào đã nhận được DNA tái tổ hợp."], answer: "nhận biết các tế bào đã nhận được DNA tái tổ hợp." },
+            { question: "Sinh vật biến đổi gene KHÔNG được tạo ra bằng phương pháp nào sau đây?", options: ["Làm biến đổi một gene đã có sẵn.", "Loại bỏ hoặc làm bất hoạt một gene.", "Đưa thêm mộ gene của loài khác vào.", "Tổ hợp lại các gene vốn có bằng lai hữu tính."], answer: "Tổ hợp lại các gene vốn có bằng lai hữu tính." },
+            { question: "Trình tự các bước trong kĩ thuật tạo DNA tái tổ hợp đúng là: (1) Cắt thể truyền và gene. (2) Tách thể truyền và DNA. (3) Nối gene với thể truyền.", options: ["1 → 3 → 3.", "2 → 1 → 3.", "1 → 2 → 3.", "3 → 1 → 2."], answer: "2 → 1 → 3." },
+            { question: "Làm thế nào một gene đích của sinh vật nhân thực có chứa intron có thể được tạo biểu hiện trong tế bào vi khuẩn cho ra sản phẩm như ở tế bào chứa gene đích?", options: ["Sử dụng enzyme giới hạn.", "Sử dụng enzyme sao chép ngược tái tạo gene từ mRNA.", "Sử dụng DNA polymerase.", "Sử dụng DNA ligase."], answer: "Sử dụng enzyme sao chép ngược tái tạo gene từ mRNA." },
+            { question: "Khi nói về vai trò của thể truyền plasmid trong kĩ thuật chuyển gene vào tế bào vi khuẩn, phát biểu nào sau đây là đúng?", options: ["Tránh tạo quá nhiều sản phẩm.", "Giúp gene gắn vào DNA vùng nhân.", "Nhờ plasmid mà gene cần chuyển được nhân lên trong tế bào nhận.", "Giúp tế bào nhận phân chia."], answer: "Nhờ plasmid mà gene cần chuyển được nhân lên trong tế bào nhận." },
+            { question: "Quy trình chuyển gene tạo insulin: (1) Tách plasmid và gene. (2) Phân lập dòng. (3) Chuyển DNA tái tổ hợp. (4) Tạo DNA tái tổ hợp. Trình tự đúng là:", options: ["(1) → (2) → (3) → (4).", "(2) → (4) → (3) → (1).", "(2) → (1) → (3) → (4).", "(1) → (4) → (3) → (2)." ], answer: "(1) → (4) → (3) → (2)." },
+            { question: "Để xác định vi khuẩn chứa DNA tái tổ hợp kháng tetracyclin, nuôi trong môi trường có tetracyclin. Dòng vi khuẩn mong muốn sẽ:", options: ["sinh trưởng và phát triển bình thường.", "tồn tại nhưng không sinh trưởng.", "sinh trưởng khi thêm thuốc khác.", "bị tiêu diệt hoàn toàn."], answer: "sinh trưởng và phát triển bình thường." }
+        ];
+
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let health = 100;
+        const totalInvaders = 20;
+        const damagePerIncorrectAnswer = 20; 
+        let invadersDestroyed = 0;
+
+        // Elements
+        const gameContainer = document.getElementById('game-container');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const scoreDisplay = document.getElementById('score');
+        const progressDisplay = document.getElementById('progress');
+        const healthDisplay = document.getElementById('health');
+        const healthFill = document.getElementById('health-fill');
+        const quizArea = document.getElementById('quiz-area');
+        const cellCore = document.getElementById('cell-core');
+        const startButton = document.getElementById('start-button');
+        const resultModal = document.getElementById('result-modal');
+        const resultTitle = document.getElementById('result-title');
+        const resultMessage = document.getElementById('result-message');
+        const resultIcon = document.getElementById('result-icon');
+        const resultStats = document.getElementById('result-stats');
+        const invadersContainer = document.getElementById('invaders-container');
+        const nextQuestionTimer = document.getElementById('next-question-timer');
+        const timerCount = document.getElementById('timer-count');
+
+        const invaderIcons = ['🧬', '🦠', '🧪', '🩸', '💊'];
+
+        // --- GAME LOGIC ---
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function createInvaders() {
+            invadersContainer.innerHTML = '';
+            for (let i = 0; i < totalInvaders; i++) {
+                const el = document.createElement('div');
+                el.classList.add('invader');
+                el.id = `invader-${i}`;
+                el.textContent = invaderIcons[Math.floor(Math.random() * invaderIcons.length)];
+                
+                const angle = (i / totalInvaders) * 2 * Math.PI; 
+                // Randomize radius
+                const radius = 35 + Math.random() * 10; 
+                const x = 50 + radius * Math.cos(angle);
+                const y = 50 + radius * Math.sin(angle);
+                
+                el.style.left = `${x}%`;
+                el.style.top = `${y}%`;
+                el.style.animationDelay = `${Math.random() * 3}s`;
+                
+                invadersContainer.appendChild(el);
+            }
+        }
+
+        function spawnParticles(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                p.style.backgroundColor = color;
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                const angle = Math.random() * Math.PI * 2;
+                const v = 60 + Math.random() * 80;
+                p.style.setProperty('--tx', Math.cos(angle) * v + 'px');
+                p.style.setProperty('--ty', Math.sin(angle) * v + 'px');
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 800);
+            }
+        }
+
+        function showFloatingText(x, y, text, color) {
+            const el = document.createElement('div');
+            el.classList.add('floating-text');
+            el.textContent = text;
+            el.style.color = color;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function triggerShake() {
+            gameContainer.classList.remove('shake-effect');
+            void gameContainer.offsetWidth; 
+            gameContainer.classList.add('shake-effect');
+        }
+
+        function startGame() {
+            initAudio(); 
+            startBackgroundMusic(); 
+
+            score = 0;
+            health = 100;
+            currentQuestionIndex = 0;
+            invadersDestroyed = 0;
+            currentQuestions = [...biologyQuestions];
+            shuffleArray(currentQuestions);
+
+            startButton.classList.add('hidden');
+            resultModal.classList.add('hidden');
+            quizArea.classList.remove('wrong-answer-flash', 'correct-answer-flash');
+            
+            createInvaders();
+            updateUI();
+            loadQuestion();
+        }
+
+        function updateUI() {
+            scoreDisplay.textContent = score;
+            progressDisplay.textContent = `${invadersDestroyed}/${totalInvaders}`;
+            healthDisplay.textContent = `${Math.max(0, health)}%`;
+            healthFill.style.width = `${Math.max(0, health)}%`;
+            
+            // Health Color Logic
+            const colorClass = health > 50 ? 'from-green-500 to-teal-400' : (health > 20 ? 'from-yellow-500 to-orange-500' : 'from-red-600 to-red-400');
+            healthFill.className = `h-full rounded-full transition-all duration-300 bg-gradient-to-r ${colorClass}`;
+        }
+
+        function loadQuestion() {
+            nextQuestionTimer.classList.add('hidden');
+            if (currentQuestionIndex >= totalInvaders || health <= 0) {
+                checkGameStatus();
+                return;
+            }
+
+            const q = currentQuestions[currentQuestionIndex];
+            
+            const currentInvader = document.getElementById(`invader-${currentQuestionIndex}`);
+            if (currentInvader) {
+                currentInvader.style.transform = "scale(1.8)";
+                currentInvader.style.zIndex = "50";
+                currentInvader.style.textShadow = "0 0 15px red";
+            }
+
+            questionText.textContent = `NHIỆM VỤ ${currentQuestionIndex + 1}: ${q.question}`;
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...q.options];
+            shuffleArray(shuffledOptions);
+
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                // Thiết lập button full-width trên di động
+                button.className = 'option-button w-full py-3 px-4 text-slate-200 font-medium rounded-lg shadow-lg text-left text-sm md:text-lg tracking-wide';
+                button.onclick = (e) => checkAnswer(option, q.answer, e);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedOption, correctAnswer, event) {
+            optionsContainer.querySelectorAll('button').forEach(btn => btn.onclick = null);
+
+            optionsContainer.querySelectorAll('button').forEach(btn => {
+                if (btn.textContent === correctAnswer) {
+                    btn.classList.add('border-teal-400', 'bg-teal-900/50', 'text-teal-300', 'shadow-[0_0_15px_rgba(45,212,191,0.5)]');
+                } else if (btn.textContent === selectedOption) {
+                    btn.classList.add('border-red-500', 'bg-red-900/50', 'text-red-300');
+                } else {
+                    btn.classList.add('opacity-40', 'grayscale');
+                }
+            });
+
+            const clickX = event ? event.clientX : window.innerWidth/2;
+            const clickY = event ? event.clientY : window.innerHeight/2;
+
+            quizArea.classList.remove('wrong-answer-flash', 'correct-answer-flash');
+            const currentInvader = document.getElementById(`invader-${currentQuestionIndex}`);
+
+            if (selectedOption === correctAnswer) {
+                score += 10;
+                invadersDestroyed++;
+                quizArea.classList.add('correct-answer-flash');
+                cellCore.style.transform = 'scale(1.2) rotate(10deg)';
+                cellCore.style.borderColor = '#2dd4bf'; // teal-400
+
+                playCorrectSound();
+                spawnParticles(clickX, clickY, '#2dd4bf'); 
+                showFloatingText(clickX, clickY - 40, "+10 ĐIỂM", '#2dd4bf');
+
+                if (currentInvader) {
+                    currentInvader.style.transition = 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+                    currentInvader.style.transform = 'scale(0) rotate(360deg)';
+                    currentInvader.style.opacity = '0';
+                    currentInvader.style.filter = "brightness(10) blur(5px)";
+                }
+            } else {
+                health -= damagePerIncorrectAnswer;
+                quizArea.classList.add('wrong-answer-flash');
+                cellCore.style.transform = 'scale(0.8)';
+                cellCore.style.borderColor = '#ef4444'; // red-500
+                setTimeout(() => cellCore.style.borderColor = 'rgba(94, 234, 212, 0.5)', 400);
+
+                playWrongSound();
+                triggerShake();
+                showFloatingText(clickX, clickY - 40, "CẢNH BÁO!", '#ef4444');
+
+                if (currentInvader) {
+                     currentInvader.style.transition = 'all 0.3s ease-in';
+                     currentInvader.style.left = '50%';
+                     currentInvader.style.top = '50%';
+                     currentInvader.style.transform = 'scale(4)'; 
+                     currentInvader.style.opacity = '0';
+                }
+            }
+
+            updateUI();
+
+            // Timer Logic
+            let timeLeft = 3;
+            nextQuestionTimer.classList.remove('hidden');
+            timerCount.textContent = timeLeft;
+            
+            const countdownInterval = setInterval(() => {
+                timeLeft--;
+                timerCount.textContent = timeLeft;
+                if (timeLeft <= 0) clearInterval(countdownInterval);
+            }, 1000);
+
+            setTimeout(() => {
+                clearInterval(countdownInterval);
+                cellCore.style.transform = 'scale(1) rotate(0deg)';
+                currentQuestionIndex++;
+                if (health > 0 && currentQuestionIndex < totalInvaders) {
+                    loadQuestion();
+                } else {
+                    checkGameStatus();
+                }
+            }, 3000);
+        }
+
+        function checkGameStatus() {
+            stopBackgroundMusic();
+            
+            let message = "";
+            let title = "";
+            let icon = "";
+
+            if (health <= 0) {
+                playLoseSound();
+                title = "THẤT BẠI!";
+                icon = "☣️";
+                resultTitle.className = "text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]";
+                message = "Hệ thống phòng thủ sụp đổ. Nhân tế bào đã bị phá hủy.";
+            } else {
+                playWinSound();
+                title = "HOÀN THÀNH!";
+                icon = "🛡️";
+                resultTitle.className = "text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-teal-400 drop-shadow-[0_0_10px_rgba(45,212,191,0.8)]";
+                message = "Hệ thống phòng thủ thành công. Nhân tế bào an toàn tuyệt đối.";
+            }
+
+            resultTitle.textContent = title;
+            resultIcon.textContent = icon;
+            resultMessage.textContent = message;
+            resultStats.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div>ĐIỂM SỐ: <span class="text-white text-lg">${score}</span></div>
+                    <div>ĐỘ BỀN: <span class="text-white text-lg">${Math.max(0, health)}%</span></div>
+                    <div class="col-span-2 mt-2">KẺ THÙ ĐÃ DIỆT: <span class="text-white text-lg">${invadersDestroyed}/${totalInvaders}</span></div>
+                </div>
+            `;
+            
+            resultModal.classList.remove('hidden');
+        }
+
+        // Init floating invaders on load
+        window.onload = function() {
+            createInvaders();
+            // Lắng nghe sự kiện chạm/click để khởi tạo Audio Context trên di động
+            document.body.addEventListener('touchstart', initAudio, {once: true});
+            document.body.addEventListener('click', initAudio, {once: true});
+        };
+
+    </script>
+</body>
+</html>
